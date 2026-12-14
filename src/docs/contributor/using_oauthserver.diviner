@@ -130,18 +130,33 @@ Note that `auth.logout` also ends all of the user's web sessions.
 
 These scopes are available:
 
-- **differential.read** - read revisions, diffs, comments and build status
- with `differential.revision.search`, `differential.diff.search`,
+- **differential.read** - read revisions, diffs and comments with
+ `differential.revision.search`, `differential.diff.search`,
  `differential.changeset.search`, `differential.getrawdiff`,
- `differential.query`, `differential.querydiffs`,
- `harbormaster.buildable.search`, `harbormaster.build.search`,
- `harbormaster.target.search`, and `transaction.search`. `transaction.search`
- is only allowed when it targets revisions, using an `objectIdentifier` like
- `D123` or a revision PHID, or `objectType` set to `DREV`.
+ `differential.query` and `differential.querydiffs`. It also allows
+ `transaction.search` on revisions (see below).
 - **differential.write** - update existing revisions with
  `differential.revision.edit`, `differential.createcomment` and
- `differential.createinline`. `differential.revision.edit` must be given an
- `objectIdentifier`, so the scope can not be used to create new revisions.
+ `differential.createinline`.
+- **harbormaster.read** - read build status with
+ `harbormaster.buildable.search`, `harbormaster.build.search` and
+ `harbormaster.target.search`. This includes builds of commits as well as
+ revisions.
+
+Each method declares the scope it requires by overriding
+`ConduitAPIMethod::getRequiredScope()`, and may refine it for a particular
+call by overriding `ConduitAPIMethod::getRequiredScopeForRequest()`.
+
+`transaction.search` can read the history of any type of object, so it
+requires the scope needed to read the type of object it is called on. Each
+object type declares that scope with `PhabricatorPHIDType::getOAuthReadScope()`.
+Currently only revisions can be read this way, with **differential.read**. The
+object must be given as an `objectType` (like `DREV`), an `objectIdentifier`
+which is a PHID, or an `objectIdentifier` which is a name (like `D123`) that
+unambiguously identifies a single object type.
+
+`*.edit` methods can only be used to update existing objects: calls without
+an `objectIdentifier`, which would create new objects, are not allowed.
 
 Calls always run with the authorizing user's permissions, so a client can
 never see or change anything the user could not. If a client requests a scope

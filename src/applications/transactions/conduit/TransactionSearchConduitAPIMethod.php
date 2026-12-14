@@ -7,6 +7,72 @@ final class TransactionSearchConduitAPIMethod
     return 'transaction.search';
   }
 
+  public function getRequiredScope() {
+    return self::SCOPE_PER_OBJECT;
+  }
+
+  public function getRequiredScopeForRequest(ConduitAPIRequest $request) {
+    $type = $this->getObjectTypeForScope($request);
+    if ($type === null) {
+      return self::SCOPE_NEVER;
+    }
+
+    $all_types = PhabricatorPHIDType::getAllTypes();
+    if (!isset($all_types[$type])) {
+      return self::SCOPE_NEVER;
+    }
+
+    return $all_types[$type]->getOAuthReadScope();
+  }
+
+  /**
+   * Work out which type of object a call will read, without loading it.
+   *
+   * This mirrors how @{method:loadTemplateObject} resolves objects, but runs
+   * before parameters are type-checked and before the viewer is known. If the
+   * type can not be determined unambiguously, return null.
+   *
+   * @param ConduitAPIRequest $request Request, including parameters.
+   * @return string|null PHID type constant, or null.
+   */
+  private function getObjectTypeForScope(ConduitAPIRequest $request) {
+    $object_identifier = $request->getValue('objectIdentifier');
+    $object_type = $request->getValue('objectType');
+
+    if ($object_identifier === null) {
+      if (is_string($object_type) && strlen($object_type)) {
+        return $object_type;
+      }
+      return null;
+    }
+
+    // The method rejects calls which specify both.
+    if ($object_type !== null) {
+      return null;
+    }
+
+    if (!is_string($object_identifier) || !strlen($object_identifier)) {
+      return null;
+    }
+
+    if (!strncmp($object_identifier, 'PHID-', 5)) {
+      return phid_get_type($object_identifier);
+    }
+
+    $matches = array();
+    foreach (PhabricatorPHIDType::getAllTypes() as $type => $type_impl) {
+      if ($type_impl->canLoadNamedObject($object_identifier)) {
+        $matches[] = $type;
+      }
+    }
+
+    if (count($matches) !== 1) {
+      return null;
+    }
+
+    return head($matches);
+  }
+
   public function getMethodDescription() {
     return pht(
       'Read transactions and comments for a particular object '.

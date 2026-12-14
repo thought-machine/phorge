@@ -11,6 +11,18 @@ abstract class PhabricatorEditEngineAPIMethod
     return PhabricatorApplication::getByClass($class);
   }
 
+  public function getRequiredScopeForRequest(ConduitAPIRequest $request) {
+    // OAuth clients may edit existing objects, but not create new ones.
+    $identifier = $request->getValue('objectIdentifier');
+    $is_id = is_int($identifier) && ($identifier > 0);
+    $is_name = is_string($identifier) && strlen($identifier);
+    if (!$is_id && !$is_name) {
+      return self::SCOPE_NEVER;
+    }
+
+    return parent::getRequiredScopeForRequest($request);
+  }
+
   final protected function defineParamTypes() {
     return array(
       'transactions' => 'list<map<string, wild>>',

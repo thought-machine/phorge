@@ -7,6 +7,10 @@ final class DifferentialRevisionSearchConduitAPIMethod
     return 'differential.revision.search';
   }
 
+  public function getRequiredScope() {
+    return PhabricatorOAuthServerScope::SCOPE_DIFFERENTIAL_READ;
+  }
+
   public function newSearchEngine() {
     return new DifferentialRevisionSearchEngine();
   }

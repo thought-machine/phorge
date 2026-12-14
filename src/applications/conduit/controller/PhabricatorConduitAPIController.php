@@ -741,13 +741,12 @@ final class PhabricatorConduitAPIController
       return false;
     }
 
-    $required_scope = PhabricatorOAuthServerScope::getRequiredScopeForRequest(
-      $method,
-      $api_request);
+    $required_scope = $method->getRequiredScopeForRequest($api_request);
     switch ($required_scope) {
       case ConduitAPIMethod::SCOPE_ALWAYS:
         return true;
       case ConduitAPIMethod::SCOPE_NEVER:
+      case ConduitAPIMethod::SCOPE_PER_OBJECT:
         return false;
     }
 

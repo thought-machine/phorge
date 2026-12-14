@@ -7,6 +7,10 @@ final class HarbormasterBuildSearchConduitAPIMethod
     return 'harbormaster.build.search';
   }
 
+  public function getRequiredScope() {
+    return PhabricatorOAuthServerScope::SCOPE_HARBORMASTER_READ;
+  }
+
   public function newSearchEngine() {
     return new HarbormasterBuildSearchEngine();
   }

@@ -56,6 +56,10 @@ final class DifferentialRevisionPHIDType extends PhabricatorPHIDType {
     return preg_match('/^D[1-9]\d*$/i', $name);
   }
 
+  public function getOAuthReadScope() {
+    return PhabricatorOAuthServerScope::SCOPE_DIFFERENTIAL_READ;
+  }
+
   public function loadNamedObjects(
     PhabricatorObjectQuery $query,
     array $names) {

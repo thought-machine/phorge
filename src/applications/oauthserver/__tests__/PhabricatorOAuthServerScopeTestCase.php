@@ -24,72 +24,132 @@ final class PhabricatorOAuthServerScopeTestCase
     }
   }
 
-  public function testMethodScopeMapIsValid() {
-    $scopes = PhabricatorOAuthServerScope::getScopeMap();
-    $methods = ConduitAPIMethod::loadAllConduitMethods();
+  /**
+   * This is the complete list of Conduit methods OAuth clients can call. If
+   * you change which methods are available, update it.
+   */
+  public function testMethodsAvailableToOAuth() {
+    $d_read = PhabricatorOAuthServerScope::SCOPE_DIFFERENTIAL_READ;
+    $d_write = PhabricatorOAuthServerScope::SCOPE_DIFFERENTIAL_WRITE;
+    $h_read = PhabricatorOAuthServerScope::SCOPE_HARBORMASTER_READ;
+    $always = ConduitAPIMethod::SCOPE_ALWAYS;
+    $per_object = ConduitAPIMethod::SCOPE_PER_OBJECT;
 
-    foreach (PhabricatorOAuthServerScope::getMethodScopeMap()
-      as $method_name => $scope) {
-      $this->assertTrue(
-        isset($methods[$method_name]),
-        pht('Scoped method "%s" exists.', $method_name));
-      $this->assertTrue(
-        isset($scopes[$scope]),
-        pht('Method "%s" maps to a known scope.', $method_name));
-      $this->assertEqual(
-        $scope,
-        $methods[$method_name]->getRequiredScope(),
-        pht('Method "%s" reports its scope.', $method_name));
+    $expect = array(
+      'auth.logout' => $always,
+      'conduit.getcapabilities' => $always,
+      'conduit.query' => $always,
+      'maniphest.priority.search' => $always,
+      'maniphest.status.search' => $always,
+      'user.whoami' => $always,
+
+      'differential.changeset.search' => $d_read,
+      'differential.diff.search' => $d_read,
+      'differential.getrawdiff' => $d_read,
+      'differential.query' => $d_read,
+      'differential.querydiffs' => $d_read,
+      'differential.revision.search' => $d_read,
+
+      'differential.createcomment' => $d_write,
+      'differential.createinline' => $d_write,
+      'differential.revision.edit' => $d_write,
+
+      'harbormaster.build.search' => $h_read,
+      'harbormaster.buildable.search' => $h_read,
+      'harbormaster.target.search' => $h_read,
+
+      'transaction.search' => $per_object,
+    );
+    ksort($expect);
+
+    $actual = array();
+    foreach (ConduitAPIMethod::loadAllConduitMethods() as $name => $method) {
+      $scope = $method->getRequiredScope();
+      if ($scope !== ConduitAPIMethod::SCOPE_NEVER) {
+        $actual[$name] = $scope;
+      }
     }
+    ksort($actual);
+
+    $this->assertEqual($expect, $actual);
   }
 
-  public function testUnlistedMethodsAreNeverAllowed() {
-    $never = ConduitAPIMethod::SCOPE_NEVER;
-    $unlisted = array(
-      'conduit.connect',
-      'differential.creatediff',
-      'differential.createrevision',
-      'differential.setdiffproperty',
-      'harbormaster.sendmessage',
-      'maniphest.edit',
-      'maniphest.search',
-      'user.search',
+  /**
+   * This is the complete list of object types OAuth clients can read through
+   * methods which work on any type of object.
+   */
+  public function testObjectTypesReadableByOAuth() {
+    $expect = array(
+      DifferentialRevisionPHIDType::TYPECONST =>
+        PhabricatorOAuthServerScope::SCOPE_DIFFERENTIAL_READ,
     );
 
-    $methods = ConduitAPIMethod::loadAllConduitMethods();
-    foreach ($unlisted as $method_name) {
-      $this->assertEqual(
-        $never,
-        $methods[$method_name]->getRequiredScope(),
-        pht('Method "%s" is unavailable to OAuth.', $method_name));
+    $actual = array();
+    foreach (PhabricatorPHIDType::getAllTypes() as $type => $type_impl) {
+      $scope = $type_impl->getOAuthReadScope();
+      if ($scope !== ConduitAPIMethod::SCOPE_NEVER) {
+        $actual[$type] = $scope;
+      }
     }
+
+    $this->assertEqual($expect, $actual);
   }
 
-  public function testTransactionSearchIsRestrictedToRevisions() {
+  public function testEveryScopeIsUsedAndDefined() {
+    $defined = PhabricatorOAuthServerScope::getScopeMap();
+    $special = array(
+      ConduitAPIMethod::SCOPE_ALWAYS => true,
+      ConduitAPIMethod::SCOPE_NEVER => true,
+      ConduitAPIMethod::SCOPE_PER_OBJECT => true,
+    );
+
+    $used = array();
+    foreach (ConduitAPIMethod::loadAllConduitMethods() as $method) {
+      $used[$method->getRequiredScope()] = true;
+    }
+    foreach (PhabricatorPHIDType::getAllTypes() as $type_impl) {
+      $used[$type_impl->getOAuthReadScope()] = true;
+    }
+    $used = array_diff_key($used, $special);
+
+    $this->assertEqual(
+      array(),
+      array_keys(array_diff_key($used, $defined)),
+      pht('Scopes used by methods or object types are defined.'));
+    $this->assertEqual(
+      array(),
+      array_keys(array_diff_key($defined, $used)),
+      pht('Defined scopes are used by a method or object type.'));
+  }
+
+  public function testTransactionSearchUsesObjectReadScope() {
     $drev = 'PHID-DREV-abcdefghijklmnopqrst';
     $task = 'PHID-TASK-abcdefghijklmnopqrst';
 
     $allowed = array(
       array('objectIdentifier' => 'D123'),
+      array('objectIdentifier' => 'd123'),
       array('objectIdentifier' => $drev),
       array('objectType' => 'DREV'),
-      array('objectType' => 'DREV', 'objectIdentifier' => 'D1'),
     );
 
     $denied = array(
       array(),
       array('objectIdentifier' => 'T123'),
       array('objectIdentifier' => $task),
+      array('objectIdentifier' => 'PHID-'),
+      array('objectIdentifier' => 'PHID-DREV'),
       array('objectIdentifier' => 'D0'),
       array('objectIdentifier' => 'D12x'),
-      array('objectIdentifier' => "D12\n"),
       array('objectIdentifier' => ''),
       array('objectIdentifier' => 123),
       array('objectIdentifier' => array('D1')),
       array('objectType' => 'TASK'),
+      array('objectType' => 'XXXX'),
+      array('objectType' => ''),
       array('objectType' => array('DREV')),
+      array('objectType' => 'DREV', 'objectIdentifier' => 'D1'),
       array('objectType' => 'TASK', 'objectIdentifier' => 'D1'),
-      array('objectType' => 'DREV', 'objectIdentifier' => 'T1'),
     );
 
     $this->assertScopes(
@@ -99,7 +159,7 @@ final class PhabricatorOAuthServerScopeTestCase
       $denied);
   }
 
-  public function testRevisionEditCanNotCreateRevisions() {
+  public function testEditMethodsCanNotCreateObjects() {
     $allowed = array(
       array('objectIdentifier' => 'D123'),
       array('objectIdentifier' => 123),
@@ -126,12 +186,18 @@ final class PhabricatorOAuthServerScopeTestCase
     $method = new DifferentialRevisionSearchConduitAPIMethod();
     $this->assertEqual(
       PhabricatorOAuthServerScope::SCOPE_DIFFERENTIAL_READ,
-      $this->getScopeForRequest($method, array()));
+      $method->getRequiredScopeForRequest($this->newRequest(array())));
 
     $method = new UserWhoAmIConduitAPIMethod();
     $this->assertEqual(
       ConduitAPIMethod::SCOPE_ALWAYS,
-      $this->getScopeForRequest($method, array()));
+      $method->getRequiredScopeForRequest($this->newRequest(array())));
+
+    $method = new ManiphestEditConduitAPIMethod();
+    $this->assertEqual(
+      ConduitAPIMethod::SCOPE_NEVER,
+      $method->getRequiredScopeForRequest(
+        $this->newRequest(array('objectIdentifier' => 'T1'))));
   }
 
   private function assertScopes(
@@ -145,26 +211,20 @@ final class PhabricatorOAuthServerScopeTestCase
     foreach ($allowed as $params) {
       $this->assertEqual(
         $scope,
-        $this->getScopeForRequest($method, $params),
+        $method->getRequiredScopeForRequest($this->newRequest($params)),
         pht('"%s" is allowed with %s', $method_name, json_encode($params)));
     }
 
     foreach ($denied as $params) {
       $this->assertEqual(
         ConduitAPIMethod::SCOPE_NEVER,
-        $this->getScopeForRequest($method, $params),
+        $method->getRequiredScopeForRequest($this->newRequest($params)),
         pht('"%s" is denied with %s', $method_name, json_encode($params)));
     }
   }
 
-  private function getScopeForRequest(
-    ConduitAPIMethod $method,
-    array $params) {
-
-    $request = new ConduitAPIRequest($params, false);
-    return PhabricatorOAuthServerScope::getRequiredScopeForRequest(
-      $method,
-      $request);
+  private function newRequest(array $params) {
+    return new ConduitAPIRequest($params, false);
   }
 
 }
