@@ -90,8 +90,14 @@ with the following parameters:
  redirect_uri was specified to obtain the authorization code then this
  should not be specified.
 
-If done correctly, the OAuth Server will redirect to the pertinent
-redirect_uri with an access token.
+If done correctly, the OAuth Server will respond with a JSON object
+containing:
+
+- **access_token** - the access token.
+- **token_type** - always `Bearer`.
+- **expires_in** - the number of seconds until the token expires. This is
+ controlled by @{config:oauth-server.access-token-lifetime}.
+- **scope** - the space-delimited list of scopes the user has granted.
 
 If there is an error, the OAuth Server will return a descriptive error
 message.
@@ -113,4 +119,31 @@ currently exposed through the OAuth Server.
 Scopes
 ======
 
-//This section has not been written yet.//
+Access tokens can only call Conduit methods that are made available to OAuth
+clients. Every Conduit method's page in the API console shows whether OAuth
+clients can call it and, if so, which scope they need.
+
+These methods can always be called with a valid access token:
+`user.whoami`, `conduit.query`, `conduit.getcapabilities`,
+`maniphest.status.search`, `maniphest.priority.search` and `auth.logout`.
+Note that `auth.logout` also ends all of the user's web sessions.
+
+These scopes are available:
+
+- **differential.read** - read revisions, diffs, comments and build status
+ with `differential.revision.search`, `differential.diff.search`,
+ `differential.changeset.search`, `differential.getrawdiff`,
+ `differential.query`, `differential.querydiffs`,
+ `harbormaster.buildable.search`, `harbormaster.build.search`,
+ `harbormaster.target.search`, and `transaction.search`. `transaction.search`
+ is only allowed when it targets revisions, using an `objectIdentifier` like
+ `D123` or a revision PHID, or `objectType` set to `DREV`.
+- **differential.write** - update existing revisions with
+ `differential.revision.edit`, `differential.createcomment` and
+ `differential.createinline`. `differential.revision.edit` must be given an
+ `objectIdentifier`, so the scope can not be used to create new revisions.
+
+Calls always run with the authorizing user's permissions, so a client can
+never see or change anything the user could not. If a client requests a scope
+the user has not yet granted, the user is asked to authorize the client
+again.

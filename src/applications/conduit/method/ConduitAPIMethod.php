@@ -162,8 +162,17 @@ abstract class ConduitAPIMethod
     return idx($this->getErrorTypes(), $error_code, pht('Unknown Error'));
   }
 
+  /**
+   * Return the OAuth scope a client must hold to call this method.
+   *
+   * By default, methods can only be called by OAuth clients if they are
+   * listed in @{class:PhabricatorOAuthServerScope}.
+   *
+   * @return string Scope key, `SCOPE_ALWAYS` or `SCOPE_NEVER`.
+   */
   public function getRequiredScope() {
-    return self::SCOPE_NEVER;
+    return PhabricatorOAuthServerScope::getRequiredScopeForMethod(
+      $this->getAPIMethodName());
   }
 
   public function executeMethod(ConduitAPIRequest $request) {
