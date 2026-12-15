@@ -7,6 +7,10 @@ final class DifferentialGetRawDiffConduitAPIMethod
     return 'differential.getrawdiff';
   }
 
+  public function getRequiredScope() {
+    return PhabricatorOAuthServerScope::SCOPE_DIFFERENTIAL_READ;
+  }
+
   public function getMethodDescription() {
     return pht('Retrieve a raw diff');
   }

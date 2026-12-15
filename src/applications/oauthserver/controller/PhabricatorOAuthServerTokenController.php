@@ -173,6 +173,15 @@ final class PhabricatorOAuthServerTokenController
         return $response;
       }
 
+      list($is_authorized, $authorization) =
+        $server->userHasAuthorizedClient(array());
+      if (!$authorization) {
+        $response->setError('invalid_grant');
+        $response->setErrorDescription(
+          pht('The user has not authorized this client.'));
+        return $response;
+      }
+
       $unguarded    = AphrontWriteGuard::beginScopedUnguardedWrites();
       $access_token = $server->generateAccessToken();
       $auth_code->delete();
@@ -180,6 +189,8 @@ final class PhabricatorOAuthServerTokenController
       $result = array(
         'access_token' => $access_token->getToken(),
         'token_type' => 'Bearer',
+        'expires_in' => PhabricatorOAuthServerAccessToken::getLifetime(),
+        'scope' => $authorization->getScopeString(),
       );
       return $response->setContent($result);
     } catch (Exception $e) {

@@ -134,6 +134,17 @@ abstract class PhabricatorPHIDType extends Phobject {
     return false;
   }
 
+  /**
+   * Return the OAuth scope a client needs to read objects of this type
+   * through methods which work on any type of object, like
+   * "transaction.search". By default, OAuth clients can not read them.
+   *
+   * @return string Scope key or `ConduitAPIMethod::SCOPE_NEVER`.
+   */
+  public function getOAuthReadScope() {
+    return ConduitAPIMethod::SCOPE_NEVER;
+  }
+
   public function loadNamedObjects(
     PhabricatorObjectQuery $query,
     array $names) {

@@ -7,6 +7,10 @@ final class DifferentialCreateCommentConduitAPIMethod
     return 'differential.createcomment';
   }
 
+  public function getRequiredScope() {
+    return PhabricatorOAuthServerScope::SCOPE_DIFFERENTIAL_WRITE;
+  }
+
   public function getMethodDescription() {
     return pht('Add a comment to a Differential revision.');
   }

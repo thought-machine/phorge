@@ -7,6 +7,10 @@ final class DifferentialRevisionEditConduitAPIMethod
     return 'differential.revision.edit';
   }
 
+  public function getRequiredScope() {
+    return PhabricatorOAuthServerScope::SCOPE_DIFFERENTIAL_WRITE;
+  }
+
   public function newEditEngine() {
     return new DifferentialRevisionEditEngine();
   }

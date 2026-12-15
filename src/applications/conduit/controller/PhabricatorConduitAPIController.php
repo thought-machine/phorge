@@ -428,7 +428,10 @@ final class PhabricatorConduitAPIController
         );
       }
 
-      $ok = $this->authorizeOAuthMethodAccess($authorization, $method);
+      $ok = $this->authorizeOAuthMethodAccess(
+        $authorization,
+        $method,
+        $api_request);
       if (!$ok) {
         return array(
           'ERR-OAUTH-ACCESS',
@@ -730,18 +733,20 @@ final class PhabricatorConduitAPIController
 
   private function authorizeOAuthMethodAccess(
     PhabricatorOAuthClientAuthorization $authorization,
-    $method_name) {
+    $method_name,
+    ConduitAPIRequest $api_request) {
 
     $method = ConduitAPIMethod::getConduitMethod($method_name);
     if (!$method) {
       return false;
     }
 
-    $required_scope = $method->getRequiredScope();
+    $required_scope = $method->getRequiredScopeForRequest($api_request);
     switch ($required_scope) {
       case ConduitAPIMethod::SCOPE_ALWAYS:
         return true;
       case ConduitAPIMethod::SCOPE_NEVER:
+      case ConduitAPIMethod::SCOPE_PER_OBJECT:
         return false;
     }
 

@@ -117,7 +117,36 @@ final class PhabricatorAuthenticationConfigOptions
           pht(
             'When users set or reset a password, it must have at least this '.
             'many characters.')),
+      $this->newOption(
+        'oauth-server.access-token-lifetime',
+        'int',
+        phutil_units('90 days in seconds'))
+        ->setSummary(pht('Lifetime of OAuth Server access tokens.'))
+        ->setDescription(
+          pht(
+            'Access tokens issued by the OAuth Server application expire '.
+            'this many seconds after they are issued. Once a token expires, '.
+            'the client must send the user through the authorization flow '.
+            'again to obtain a new one. Users who have already authorized '.
+            'the client are not asked to authorize it again.'))
+        ->addExample(phutil_units('30 days in seconds'), pht('30 days'))
+        ->addExample(phutil_units('90 days in seconds'), pht('90 days')),
     );
+  }
+
+  protected function didValidateOption(
+    PhabricatorConfigOption $option,
+    $value) {
+
+    $key = $option->getKey();
+    if ($key == 'oauth-server.access-token-lifetime') {
+      if ($value <= 0) {
+        throw new PhabricatorConfigValidationException(
+          pht(
+            'Config option "%s" must be a positive number of seconds.',
+            $key));
+      }
+    }
   }
 
 }

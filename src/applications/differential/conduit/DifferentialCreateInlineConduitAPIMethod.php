@@ -7,6 +7,10 @@ final class DifferentialCreateInlineConduitAPIMethod
     return 'differential.createinline';
   }
 
+  public function getRequiredScope() {
+    return PhabricatorOAuthServerScope::SCOPE_DIFFERENTIAL_WRITE;
+  }
+
   public function getMethodDescription() {
     return pht('Add an inline comment to a Differential revision.');
   }

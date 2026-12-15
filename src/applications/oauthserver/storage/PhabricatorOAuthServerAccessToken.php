@@ -22,4 +22,17 @@ final class PhabricatorOAuthServerAccessToken
     ) + parent::getConfiguration();
   }
 
+  public static function getLifetime() {
+    return (int)PhabricatorEnv::getEnvConfig(
+      'oauth-server.access-token-lifetime');
+  }
+
+  public function getExpiresEpoch() {
+    return $this->getDateCreated() + self::getLifetime();
+  }
+
+  public function isExpired() {
+    return (PhabricatorTime::getNow() >= $this->getExpiresEpoch());
+  }
+
 }

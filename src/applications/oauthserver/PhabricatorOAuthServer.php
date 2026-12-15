@@ -161,6 +161,10 @@ final class PhabricatorOAuthServer extends Phobject {
   public function authorizeToken(
     PhabricatorOAuthServerAccessToken $token) {
 
+    if ($token->isExpired()) {
+      return null;
+    }
+
     $user_phid = $token->getUserPHID();
     $client_phid = $token->getClientPHID();
 

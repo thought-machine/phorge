@@ -262,9 +262,15 @@ final class PhabricatorOAuthServerAuthController
         pht(
           'This application has requested these additional permissions. '.
           'Authorizing it will grant it the permissions it requests:'));
+
+      $scope_list = id(new PHUIPropertyListView())
+        ->setViewer($viewer);
       foreach ($missing_scope as $scope_key => $ignored) {
-        // TODO: Once we introduce more scopes, explain them here.
+        $scope_list->addProperty(
+          PhabricatorOAuthServerScope::getScopeName($scope_key),
+          PhabricatorOAuthServerScope::getScopeDescription($scope_key));
       }
+      $dialog->appendChild($scope_list);
     }
 
     $unknown_scope = array_diff_key($requested_scope, $scope);

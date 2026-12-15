@@ -7,6 +7,10 @@ final class DifferentialQueryDiffsConduitAPIMethod
     return 'differential.querydiffs';
   }
 
+  public function getRequiredScope() {
+    return PhabricatorOAuthServerScope::SCOPE_DIFFERENTIAL_READ;
+  }
+
   public function getMethodDescription() {
     return pht('Query differential diffs which match certain criteria.');
   }

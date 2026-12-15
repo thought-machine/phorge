@@ -20,6 +20,13 @@ abstract class ConduitAPIMethod
   const SCOPE_ALWAYS = 'scope.always';
 
   /**
+   * The required scope depends on the object the call acts on. Methods which
+   * return this from @{method:getRequiredScope} must override
+   * @{method:getRequiredScopeForRequest} to resolve it.
+   */
+  const SCOPE_PER_OBJECT = 'scope.per-object';
+
+  /**
    * Get a short, human-readable text summary of the method.
    *
    * @return string Short summary of method.
@@ -162,8 +169,32 @@ abstract class ConduitAPIMethod
     return idx($this->getErrorTypes(), $error_code, pht('Unknown Error'));
   }
 
+  /**
+   * Return the OAuth scope a client must hold to call this method. By default,
+   * OAuth clients can not call methods.
+   *
+   * Scopes are defined in @{class:PhabricatorOAuthServerScope}.
+   *
+   * @return string Scope key, `SCOPE_ALWAYS`, `SCOPE_NEVER` or
+   *   `SCOPE_PER_OBJECT`.
+   */
   public function getRequiredScope() {
     return self::SCOPE_NEVER;
+  }
+
+  /**
+   * Return the OAuth scope a client must hold to make a particular call.
+   *
+   * Override this if whether a call is allowed depends on its parameters as
+   * well as the method, for example because the method can act on several
+   * kinds of object. This is called before parameters are type-checked, so
+   * values may be of any type.
+   *
+   * @param ConduitAPIRequest $request Request, including parameters.
+   * @return string Scope key, `SCOPE_ALWAYS` or `SCOPE_NEVER`.
+   */
+  public function getRequiredScopeForRequest(ConduitAPIRequest $request) {
+    return $this->getRequiredScope();
   }
 
   public function executeMethod(ConduitAPIRequest $request) {

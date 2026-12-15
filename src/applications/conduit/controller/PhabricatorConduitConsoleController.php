@@ -294,6 +294,12 @@ final class PhabricatorConduitConsoleController
         $oauth_description = pht(
           'OAuth clients may never call this method.');
         break;
+      case ConduitAPIMethod::SCOPE_PER_OBJECT:
+        $oauth_icon = 'fa-unlock-alt blue';
+        $oauth_description = pht(
+          'OAuth clients may call this method for objects they have been '.
+          'granted access to read.');
+        break;
       default:
         $oauth_icon = 'fa-unlock-alt blue';
         $oauth_description = pht(

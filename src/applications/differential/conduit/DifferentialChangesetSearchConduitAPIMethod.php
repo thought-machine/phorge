@@ -7,6 +7,10 @@ final class DifferentialChangesetSearchConduitAPIMethod
     return 'differential.changeset.search';
   }
 
+  public function getRequiredScope() {
+    return PhabricatorOAuthServerScope::SCOPE_DIFFERENTIAL_READ;
+  }
+
   public function newSearchEngine() {
     return new DifferentialChangesetSearchEngine();
   }
