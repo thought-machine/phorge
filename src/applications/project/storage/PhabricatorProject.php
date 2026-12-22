@@ -214,7 +214,7 @@ final class PhabricatorProject extends PhabricatorProjectDAO
     if ($this->sparseMembers === self::ATTACHABLE) {
       $this->sparseMembers = array();
     }
-    $this->sparseMembers[$user_phid] = $is_member;
+    $this->sparseMembers[(string)$user_phid] = $is_member;
     return $this;
   }
 
